@@ -120,7 +120,7 @@ export class ClaudeLookupService {
     verben: { infinitiv: string; ar: string }[];
   } | null> {
     const s = satz.trim();
-    if (s.length < 5 || s.length > 500) return null;
+    if (s.length < 5 || s.length > 800) return null;
     if (!this.available()) { this._error.set(NO_PASS_ERROR); return null; }
     try {
       const res = await firstValueFrom(

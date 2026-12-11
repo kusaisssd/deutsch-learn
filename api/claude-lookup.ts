@@ -93,7 +93,8 @@ Antworte NUR mit einem JSON-Objekt (ohne Markdown, ohne Codeblock-Fences):
  * استدعاء سريع (~5-8 ثوانٍ، 500-700 توكن).
  */
 const PROMPT_SENTENCE = (satz: string) => `Du bist ein Deutschlehrer für arabischsprachige Lerner.
-Übersetze folgenden deutschen Satz ins Arabische und extrahiere die wichtigsten Nomen (max. 4) und Verben (max. 3).
+Übersetze folgenden deutschen Satz ins Arabische und extrahiere ALLE inhaltstragenden
+Wörter (Nomen, wichtige Adjektive, Adverbien) sowie ALLE Verben des Satzes.
 
 SATZ:
 """
@@ -104,18 +105,23 @@ Antworte NUR mit einem JSON-Objekt (ohne Markdown, ohne Preamble):
 {
   "translation": "ترجمة عربيّة أدبيّة طبيعيّة للجملة",
   "schluesselwoerter": [
-    { "wort": "Nomen oder wichtiges Adjektiv", "artikel": "der|die|das|null wenn Adjektiv", "ar": "ترجمة قصيرة" }
+    { "wort": "Nomen / Adjektiv / Adverb", "artikel": "der|die|das|null wenn kein Nomen", "ar": "ترجمة قصيرة" }
   ],
   "verben": [
-    { "infinitiv": "Infinitiv des Verbs", "ar": "ترجمة قصيرة" }
+    { "infinitiv": "Infinitiv des Verbs (inkl. Modal-, Hilfs- und trennbarer Verben)", "ar": "ترجمة قصيرة" }
   ]
 }
 
 Regeln:
-- max. 4 Nomen (die wichtigsten/anspruchsvollsten, keine Trivialwörter wie sein, haben, machen)
-- max. 3 Verben (die wichtigsten des Satzes im Infinitiv)
-- "ar" extrem kurz (max. 5 Wörter)
-- Alle Felder ausgefüllt, JSON vollständig gültig`;
+- schluesselwoerter: JEDES inhaltstragende Nomen und jedes anspruchsvolle Adjektiv/Adverb
+  im Satz. Lass nur reine Funktionswörter (Artikel, Pronomen, Präpositionen, Konjunktionen)
+  weg. KEIN Limit — lieber vollständig als selektiv. Reihenfolge wie im Satz.
+- verben: JEDES Verb im Satz im Infinitiv — auch Hilfsverben (sein, haben, werden),
+  Modalverben (können, müssen…), trennbare Verben (aufstehen, mitnehmen…) und Partizipien
+  (die zum Infinitiv zurückgeführt werden). KEIN Limit, KEINE Auswahl. Reihenfolge wie im Satz.
+- Kein Wort doppelt — gleicher Infinitiv / gleiches Lemma nur einmal.
+- "ar" extrem kurz (max. 5 Wörter).
+- Alle Felder ausgefüllt, JSON vollständig gültig.`;
 
 /**
  * PROMPT_NIVEAU — توصيات تطوير + تمارين تفاعليّة، استدعاء منفصل عن التحليل.
@@ -375,9 +381,9 @@ export default async function handler(req: Request): Promise<Response> {
     const validSorte = ['nachricht', 'dialog', 'meinung', 'erfahrung', 'wissenschaft', 'rezension', 'kultur'].includes(genTextsorte) ? genTextsorte : 'nachricht';
     genNiveau = validNiveau; genTextsorte = validSorte;
   } else if (mode === 'sentence') {
-    // جملة قصيرة — من 5 إلى 500 حرف
-    if (!word || word.length < 5 || word.length > 500) {
-      return new Response(JSON.stringify({ error: 'الجملة يجب أن تكون بين 5 و 500 حرف.' }), {
+    // جملة — من 5 إلى 800 حرف
+    if (!word || word.length < 5 || word.length > 800) {
+      return new Response(JSON.stringify({ error: 'الجملة يجب أن تكون بين 5 و 800 حرف.' }), {
         status: 400,
         headers: { 'content-type': 'application/json', ...cors },
       });
@@ -437,7 +443,7 @@ export default async function handler(req: Request): Promise<Response> {
     const maxTokens = mode === 'analyze'  ? 2300
                     : mode === 'niveau'   ? 1500
                     : mode === 'generate' ? 900
-                    : mode === 'sentence' ? 700
+                    : mode === 'sentence' ? 1200
                     : mode === 'deep'     ? 1400
                     : mode === 'ask'      ? 1200
                     : 350;

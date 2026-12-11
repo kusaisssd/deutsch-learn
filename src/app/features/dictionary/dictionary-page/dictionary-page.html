@@ -194,7 +194,7 @@
       <button (click)="speakSentence()" [disabled]="!sentenceInput().trim()"
               class="bg-white border border-slate-300 rounded-lg px-3 text-sm hover:bg-slate-50 disabled:opacity-40">🔊</button>
       <button (click)="translateSentence()"
-              [disabled]="sentenceLoading() || sentenceInput().trim().length < 5 || sentenceInput().trim().length > 500"
+              [disabled]="sentenceLoading() || sentenceInput().trim().length < 5 || sentenceInput().trim().length > 800"
               class="flex-1 bg-rose-600 text-white rounded-lg py-2 text-sm font-semibold hover:bg-rose-700 disabled:opacity-40">
         @if (sentenceLoading()) { ⏳ جارٍ الترجمة… } @else { 🪄 ترجم و استخرج }
       </button>
